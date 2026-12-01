@@ -21,7 +21,8 @@ RED.nodes.registerType('vscp-ws2-in', {
     defaults: {
         name: {value: ''},
         server: {value: '', type: 'vscp-ws2-server', required: true},
-        filter: {value: ''}
+        filter: {value: ''},
+        output: {value: 'object'}
     },
     inputs: 0,
     outputs: 1,
@@ -58,6 +59,7 @@ RED.nodes.registerType('vscp-ws2-out', {
     <div class="form-row"><label for="node-input-name">Name</label><input id="node-input-name" type="text"></div>
     <div class="form-row"><label for="node-input-server">Server</label><input id="node-input-server"></div>
     <div class="form-row"><label for="node-input-filter">Filter JSON</label><input id="node-input-filter" type="text" placeholder='{"filterClass":10,"maskClass":65535}'></div>
+    <div class="form-row"><label for="node-input-output">Output</label><select id="node-input-output"><option value="object">Object</option><option value="string">JSON string</option></select></div>
 </script>
 
 <script type="text/html" data-template-name="vscp-ws2-out">
@@ -67,15 +69,44 @@ RED.nodes.registerType('vscp-ws2-out', {
 
 <script type="text/html" data-help-name="vscp-ws2-in">
     <p>Receives VSCP events from a ws2 WebSocket server.</p>
-    <p>The output <code>msg.payload</code> is an event object with
-    <code>head</code>, <code>vscpclass</code>, <code>vscptype</code>,
-    <code>obid</code>, <code>timestamp_ns</code>, <code>guid</code>, and <code>data</code>.
-    Optionally enter a JSON filter/mask object using the client library's
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object | string</span></dt>
+        <dd>The event in the VSCP JSON format: an object (default) or, with
+        <i>Output</i> set to <i>JSON string</i>, the same as a JSON string.</dd>
+    </dl>
+    <pre>{
+  "head": 0,
+  "obid": 0,
+  "timestamp_ns": "0x18ed18e5c3aa6f00",
+  "class": 10,
+  "type": 6,
+  "guid": "FF:FF:FF:FF:FF:FF:FF:F5:00:00:00:00:00:02:00:00",
+  "data": [137, 2, 80]
+}</pre>
+    <p><code>timestamp_ns</code> is the time in nanoseconds since 1970-01-01 UTC, as a hex
+    string (it does not fit in a JavaScript number; use <code>BigInt()</code> on it).
+    <code>note</code> is added when the event has one.</p>
+    <h3>Details</h3>
+    <p>Optionally enter a JSON filter/mask object using the client library's
     <code>filterPriority</code>, <code>filterClass</code>, <code>filterType</code>,
     <code>filterGuid</code> and corresponding <code>mask*</code> fields.</p>
 </script>
 <script type="text/html" data-help-name="vscp-ws2-out">
-    <p>Sends <code>msg.payload</code>, a node-vscp event object, JSON event string,
-    or VSCP comma-separated event string, to a ws2 WebSocket server.</p>
+    <p>Sends <code>msg.payload</code> to a ws2 WebSocket server.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object | string</span></dt>
+        <dd>A VSCP event: an object or JSON string with <code>class</code>, <code>type</code>
+        and optionally <code>head</code>, <code>obid</code>, <code>timestamp_ns</code>,
+        <code>guid</code>, <code>data</code> and <code>note</code>, a node-vscp event, or a
+        VSCP event string <code>head,class,type,obid,,timestamp_ns,guid,data</code>.</dd>
+    </dl>
+    <p>The legacy names (<code>vscpHead</code>, <code>vscpClass</code>, <code>vscpType</code>,
+    <code>vscpObId</code>, <code>vscpGuid</code>, <code>vscpData</code>, <code>vscpNote</code>,
+    <code>vscpclass</code>, <code>vscptype</code>) and the legacy time
+    (<code>vscpDateTime</code>/<code>datetime</code> with <code>vscpTimeStamp</code>/<code>timestamp</code>
+    in microseconds) are also accepted. <code>timestamp_ns</code> can be a string (hex or
+    decimal), a BigInt or a number. Events are always sent with <code>timestamp_ns</code>.</p>
     <p>Errors are reported to Catch nodes. Messages are not buffered while disconnected.</p>
 </script>

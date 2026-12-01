@@ -10,7 +10,7 @@
   "files": ["src", "README.md", "LICENSE"],
   "scripts": { "test": "node --test" },
   "dependencies": {
-    "node-vscp": "^1.3.1",
+    "node-vscp": "^1.3.3",
     "node-vscp-ws2": "^1.0.0"
   },
   "devDependencies": {

@@ -47,7 +47,7 @@ test('nodes run in Node-RED with credentials and a wired flow',
       socket.send(JSON.stringify({type: 'EVENT', event: {head: 0, class: 10, type: 6, obid: 0,
         timestamp_ns: '0x0', guid: '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:01', data: [42]}}));
     }
-    assert.equal((await event).payload.vscpclass, 10);
+    assert.equal((await event).payload.class, 10);
     helper.getNode('out').receive({payload: {vscpclass: 30, vscptype: 5}});
     while (!sent && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
     assert.equal(sent && sent.event.class, 30);

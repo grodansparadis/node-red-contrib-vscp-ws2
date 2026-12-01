@@ -98,14 +98,18 @@ test('authenticates, filters, receives, sends, reconnects and closes', async () 
     assert.ok(commands.some(command => command.command === 'SETFILTER' &&
       command.args.filter_class === 10 && command.args.mask_class === 65535));
     await waitFor(() => input.messages.length > 0);
-    assert.equal(input.messages[0].payload.vscpclass, 10);
+    assert.equal(input.messages[0].payload.class, 10);
     assert.deepEqual(input.messages[0].payload.data, [1, 2]);
+    assert.equal(typeof input.messages[0].payload.timestamp_ns, 'string');
     await send(output, {vscpclass: 30, vscptype: 5, guid, data: [1, 2]});
     assert.equal(received[0].event.vscpClass, 30);
     assert.equal(received[0].event.vscpType, 5);
     await assert.rejects(send(output, {vscpclass: 30, vscptype: 5}), /Denied/);
     await assert.rejects(send(output, {}), /class and type/);
     await assert.rejects(send(output, {vscpclass: 30, vscptype: 5, data: [256]}), /Invalid VSCP event fields/);
+    // A JSON string with a numeric timestamp_ns keeps its precision
+    await send(output, '{"class":30,"type":5,"timestamp_ns":1796083200123456789}');
+    assert.equal(received[2].event.timestamp_ns, '0x18ecf8278a67cd15');
     for (const socket of server.clients) socket.terminate();
     await waitFor(() => connections >= 4 && input.states.filter(s => s === 'connected').length >= 2 &&
       output.states.filter(s => s === 'connected').length >= 2);

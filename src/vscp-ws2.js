@@ -93,8 +93,8 @@ module.exports = function(RED) {
       current.on('event', event => {
         if (receive && !stopped && client === current) {
           try {
-            const payload = JSON.parse(event.toJSONObj());
-            if (event.note !== undefined) payload.note = event.note;
+            // New JSON schema, timestamp_ns as a hex string
+            const payload = node.output === 'string' ? event.toJSONObj() : event.toJSON();
             node.send({payload});
           } catch (err) {
             node.error(err);
@@ -152,7 +152,9 @@ module.exports = function(RED) {
           let event;
           try {
             if (typeof payload === 'string' && payload.trim().startsWith('{')) {
-              payload = JSON.parse(payload);
+              // Quote a numeric timestamp_ns so JSON.parse keeps its precision
+              payload = JSON.parse(payload.replace(
+                /("(?:timestamp_ns|timeStamp_ns|vscpTimeStamp_ns)"\s*:\s*)(\d+)/g, '$1"$2"'));
             }
             if (typeof payload === 'string' && payload.split(',').length < 7) {
               throw new Error('Event string must have at least seven fields');
@@ -207,6 +209,7 @@ module.exports = function(RED) {
 
   function Input(config) {
     RED.nodes.createNode(this, config);
+    this.output = config.output === 'string' ? 'string' : 'object';
     const connection = createConnection(this, config, true);
     this.on('close', (removed, done) => {
       connection.close().then(() => done(), done);

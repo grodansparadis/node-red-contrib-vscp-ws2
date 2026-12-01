@@ -26,7 +26,8 @@ and use `wss://` in production: the challenge exchange does not encrypt events.
 The timeout and retry interval are in milliseconds.
 
 Enable **Legacy events** when sending to an older ws2 server that requires
-`vscpHead`, `vscpClass`, and other legacy event keys.
+`vscpHead`, `vscpClass`, and other legacy event keys. `timestamp_ns` is sent
+with them as well.
 
 Each input or output node uses its own authenticated connection. On failure it
 reports an error, shows disconnected status and retries. Outgoing messages are
@@ -35,10 +36,18 @@ require appropriate server-side privileges.
 
 ### Input
 
-The input node opens a channel and emits an object in `msg.payload` with
-`head`, `vscpclass`, `vscptype`, `obid`, `timestamp_ns` (hexadecimal string),
-`guid`, and `data`. If the server supplies a note, `note` is included. This
-format can be sent directly to the output node or used with node-vscp.
+The input node opens a channel and emits the event in `msg.payload` in the
+VSCP JSON format: `head`, `obid`, `timestamp_ns`, `class`, `type`, `guid` and
+`data`, plus `note` when the event has one. `timestamp_ns` is the time in
+nanoseconds since 1970-01-01 UTC as a hexadecimal string (it does not fit in a
+JavaScript number; use `BigInt()` on it). By default the payload is an object;
+set **Output** to *JSON string* to get it as a JSON string. Both can be sent
+directly to the output node or used with node-vscp.
+
+```json
+{"head":0,"obid":0,"timestamp_ns":"0x18ed18e5c3aa6f00","class":10,"type":6,
+ "guid":"FF:FF:FF:FF:FF:FF:FF:F5:00:00:00:00:00:02:00:00","data":[137,2,80]}
+```
 
 Optionally enter a JSON filter/mask object, for example:
 
@@ -57,8 +66,14 @@ The output node accepts a node-vscp event object, a JSON event string, or a
 comma-separated VSCP event string in `msg.payload`. For example:
 
 ```json
-{"vscpclass":30,"vscptype":5,"data":[0,0,0]}
+{"class":30,"type":5,"data":[0,0,0]}
 ```
+
+The legacy key names (`vscpHead`, `vscpClass`, `vscpType`, `vscpObId`,
+`vscpGuid`, `vscpData`, `vscpNote`, `vscpclass`, `vscptype`) and the legacy time
+(`vscpDateTime`/`datetime` with `vscpTimeStamp`/`timestamp` in microseconds)
+are also accepted. `timestamp_ns` can be a string (hex or decimal), a BigInt or
+a number. Events are always sent with `timestamp_ns`.
 
 The output waits for the server's event acknowledgement. Use a Catch node to
 handle rejected events, invalid payloads, and sends while disconnected.

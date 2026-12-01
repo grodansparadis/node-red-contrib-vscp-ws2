@@ -1,0 +1,81 @@
+<script type="text/javascript">
+RED.nodes.registerType('vscp-ws2-server', {
+    category: 'config',
+    defaults: {
+        name: {value: ''},
+        url: {value: 'ws://localhost:8884/ws2', required: true},
+        timeout: {value: 5000, required: true, validate: RED.validators.number()},
+        retry: {value: 5000, required: true, validate: RED.validators.number()},
+        legacyEventKeys: {value: false}
+    },
+    credentials: {
+        username: {type: 'text'},
+        password: {type: 'password'},
+        vscpkey: {type: 'password'}
+    },
+    label: function() { return this.name || this.url; }
+});
+RED.nodes.registerType('vscp-ws2-in', {
+    category: 'vscp',
+    color: '#ffe033',
+    defaults: {
+        name: {value: ''},
+        server: {value: '', type: 'vscp-ws2-server', required: true},
+        filter: {value: ''}
+    },
+    inputs: 0,
+    outputs: 1,
+    icon: 'font-awesome/fa-chevron-right',
+    label: function() { return this.name || 'VSCP ws2 in'; }
+});
+RED.nodes.registerType('vscp-ws2-out', {
+    category: 'vscp',
+    color: '#ffe033',
+    defaults: {
+        name: {value: ''},
+        server: {value: '', type: 'vscp-ws2-server', required: true}
+    },
+    inputs: 1,
+    outputs: 0,
+    icon: 'font-awesome/fa-chevron-left',
+    align: 'right',
+    label: function() { return this.name || 'VSCP ws2 out'; }
+});
+</script>
+
+<script type="text/html" data-template-name="vscp-ws2-server">
+    <div class="form-row"><label for="node-config-input-name">Name</label><input id="node-config-input-name" type="text"></div>
+    <div class="form-row"><label for="node-config-input-url">URL</label><input id="node-config-input-url" type="text"></div>
+    <div class="form-row"><label for="node-config-input-username">Username</label><input id="node-config-input-username" type="text"></div>
+    <div class="form-row"><label for="node-config-input-password">Password</label><input id="node-config-input-password" type="password"></div>
+    <div class="form-row"><label for="node-config-input-vscpkey">VSCP key</label><input id="node-config-input-vscpkey" type="password"></div>
+    <div class="form-row"><label for="node-config-input-timeout">Timeout (ms)</label><input id="node-config-input-timeout" type="number" min="1"></div>
+    <div class="form-row"><label for="node-config-input-retry">Retry (ms)</label><input id="node-config-input-retry" type="number" min="1"></div>
+    <div class="form-row"><label for="node-config-input-legacyEventKeys">Legacy events</label><input id="node-config-input-legacyEventKeys" type="checkbox" style="width:auto"></div>
+</script>
+
+<script type="text/html" data-template-name="vscp-ws2-in">
+    <div class="form-row"><label for="node-input-name">Name</label><input id="node-input-name" type="text"></div>
+    <div class="form-row"><label for="node-input-server">Server</label><input id="node-input-server"></div>
+    <div class="form-row"><label for="node-input-filter">Filter JSON</label><input id="node-input-filter" type="text" placeholder='{"filterClass":10,"maskClass":65535}'></div>
+</script>
+
+<script type="text/html" data-template-name="vscp-ws2-out">
+    <div class="form-row"><label for="node-input-name">Name</label><input id="node-input-name" type="text"></div>
+    <div class="form-row"><label for="node-input-server">Server</label><input id="node-input-server"></div>
+</script>
+
+<script type="text/html" data-help-name="vscp-ws2-in">
+    <p>Receives VSCP events from a ws2 WebSocket server.</p>
+    <p>The output <code>msg.payload</code> is an event object with
+    <code>head</code>, <code>vscpclass</code>, <code>vscptype</code>,
+    <code>obid</code>, <code>timestamp_ns</code>, <code>guid</code>, and <code>data</code>.
+    Optionally enter a JSON filter/mask object using the client library's
+    <code>filterPriority</code>, <code>filterClass</code>, <code>filterType</code>,
+    <code>filterGuid</code> and corresponding <code>mask*</code> fields.</p>
+</script>
+<script type="text/html" data-help-name="vscp-ws2-out">
+    <p>Sends <code>msg.payload</code>, a node-vscp event object, JSON event string,
+    or VSCP comma-separated event string, to a ws2 WebSocket server.</p>
+    <p>Errors are reported to Catch nodes. Messages are not buffered while disconnected.</p>
+</script>
